@@ -26,6 +26,12 @@ def clean_text(raw: str) -> str:
     text = re.sub(r"\s+", " ", text).strip()
     return text
 
+def valid_url(url: str) -> str:
+    if not url:
+        return ""
+    u = url.strip()
+    return u if u.startswith("http://") or u.startswith("https://") else ""
+
 def extract_snippet(desc: str, max_len: int = 240) -> str:
     text = clean_text(desc)
     if not text or len(text) <= max_len:
@@ -40,13 +46,25 @@ def build_query_links(expr: str):
     return {
         "youglish": f"https://youglish.com/pronounce/{q}/english",
         "playphrase": f"https://www.playphrase.me/#/search?q={short_q}",
-        "google": f"https://www.google.com/search?q={q}%20%E7%94%A8%E6%B3%95",
+        "google": f"https://www.google.com/search?q={q}%20%E8%AE%B2%E8%A7%A3",
     }
+
+def extract_audio(node, ns=None):
+    if ns:
+        for link_el in node.findall("atom:link", ns):
+            rel = link_el.attrib.get("rel", "")
+            ltype = link_el.attrib.get("type", "")
+            if rel == "enclosure" or ltype.startswith("audio/"):
+                return valid_url(link_el.attrib.get("href", ""))
+    enc = node.find("enclosure")
+    if enc is not None:
+        return valid_url(enc.attrib.get("url", ""))
+    return ""
 
 def fetch_rss(feed_cfg):
     req = urllib.request.Request(
         feed_cfg["url"],
-        headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/1.0)"},
+        headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/2.0)"},
     )
     items = []
     try:
@@ -58,9 +76,15 @@ def fetch_rss(feed_cfg):
             ns = {"atom": "http://www.w3.org/2005/Atom"}
             for entry in root.findall(".//atom:entry", ns)[: feed_cfg["max"]]:
                 title = clean_text(entry.findtext("atom:title", "", ns))
-                link_el = entry.find("atom:link", ns)
-                link = link_el.attrib.get("href", "") if link_el is not None else ""
+                link = ""
+                for link_el in entry.findall("atom:link", ns):
+                    rel = link_el.attrib.get("rel", "alternate")
+                    if rel == "alternate":
+                        link = valid_url(link_el.attrib.get("href", ""))
+                        if link:
+                            break
                 summary = entry.findtext("atom:summary", "", ns) or entry.findtext("atom:content", "", ns)
+                audio = extract_audio(entry, ns)
                 if not title:
                     continue
                 items.append({
@@ -68,10 +92,12 @@ def fetch_rss(feed_cfg):
                     "type": feed_cfg["type"],
                     "source": feed_cfg["name"],
                     "sourceUrl": link,
+                    "audioUrl": audio,
                     "quote": extract_snippet(summary),
                     "definition": "",
                     "tip": "",
                     "usage": "",
+                    "synonyms": "",
                     "dictExample": "",
                     **build_query_links(title),
                 })
@@ -79,8 +105,12 @@ def fetch_rss(feed_cfg):
 
         for node in channel_items[: feed_cfg["max"]]:
             title = clean_text(node.findtext("title", ""))
-            link = clean_text(node.findtext("link", ""))
+            link = valid_url(clean_text(node.findtext("link", "")))
+            if not link:
+                guid = clean_text(node.findtext("guid", ""))
+                link = valid_url(guid)
             desc = node.findtext("description", "")
+            audio = extract_audio(node)
             if not title:
                 continue
             items.append({
@@ -88,10 +118,12 @@ def fetch_rss(feed_cfg):
                 "type": feed_cfg["type"],
                 "source": feed_cfg["name"],
                 "sourceUrl": link,
+                "audioUrl": audio,
                 "quote": extract_snippet(desc),
                 "definition": "",
                 "tip": "",
                 "usage": "",
+                "synonyms": "",
                 "dictExample": "",
                 **build_query_links(title),
             })
@@ -110,14 +142,31 @@ def main():
             seen.add(key)
             all_items.append(it)
 
+    now = datetime.now(timezone.utc)
+    today = now.strftime("%Y-%m-%d")
     os.makedirs("data", exist_ok=True)
     payload = {
-        "updatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "date": today,
+        "updatedAt": now.strftime("%Y-%m-%d %H:%M UTC"),
         "items": all_items,
     }
     with open("data/latest.json", "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Saved {len(all_items)} items to data/latest.json")
+    with open(f"data/{today}.json", "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+
+    dates = sorted(
+        {
+            fn[:-5]
+            for fn in os.listdir("data")
+            if re.match(r"^\d{4}-\d{2}-\d{2}\.json$", fn)
+        },
+        reverse=True,
+    )
+    with open("data/index.json", "w", encoding="utf-8") as f:
+        json.dump({"dates": dates}, f, ensure_ascii=False, indent=2)
+
+    print(f"Saved {len(all_items)} items for {today} (total dates: {len(dates)})")
 
 if __name__ == "__main__":
     main()
