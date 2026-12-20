@@ -103,7 +103,7 @@ def call_llm(entries, recent_used):
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("Missing LLM_API_KEY secret.")
-    model = (os.environ.get("LLM_MODEL") or "gemini-2.5-flash").strip()
+    model = (os.environ.get("LLM_MODEL") or "gemini-3.5-flash-lite").strip()
 
     context_lines = []
     for i, e in enumerate(entries, 1):
