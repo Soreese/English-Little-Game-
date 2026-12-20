@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>每日地道英文表达</title>
+  <style>
+    :root {
+      --bg: #f7f7f5;
+      --card: #ffffff;
+      --text: #1f2328;
+      --muted: #656d76;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 820px; margin: 0 auto; padding: 20px 16px 60px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+    h1 { margin: 0; font-size: 22px; }
+    .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    button { border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    button:hover { background: #f3f4f6; }
+    button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
+    .card.dimmed { opacity: 0.55; }
+    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .expr { font-size: 17px; font-weight: 700; margin: 0; }
+    .def { color: var(--muted); font-size: 14px; margin: 2px 0 10px; font-style: italic; }
+    .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+    blockquote { margin: 10px 0; padding: 10px 14px; background: #f9fafb; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 15px; }
+    .source-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .note { font-size: 14px; margin: 6px 0; }
+    .dict { font-size: 13px; background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
+    .actions a { font-size: 12px; color: var(--accent); text-decoration: none; padding: 4px 8px; border-radius: 6px; background: var(--accent-soft); }
+    .tag-btn.starred { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
+    .tag-btn.learned { background: #dcfce7; border-color: #22c55e; color: #166534; }
+    .tag-btn.easy { background: #e0e7ff; border-color: #6366f1; color: #3730a3; }
+    .tag-btn.boring { background: #f3f4f6; border-color: #9ca3af; color: #4b5563; }
+    .speak-btn { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
+    .speak-btn.speaking { background: #2563eb; border-color: #2563eb; color: #fff; }
+    .sources-box { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+    .sources-box a { color: var(--accent); text-decoration: none; }
+    .empty { text-align: center; color: var(--muted); padding: 40px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>每日地道英文表达</h1>
+        <div class="meta" id="meta">正在自动加载最新语料...</div>
+      </div>
+      <div class="toolbar" style="margin-bottom:0">
+        <button id="refreshBtn">🔄 刷新</button>
+        <button id="exportBtn">📋 导出精选</button>
+      </div>
+    </header>
+    <div class="toolbar">
+      <button class="active" data-filter="all">全部</button>
+      <button data-filter="spoken">🎙 口语</button>
+      <button data-filter="written">📰 书面</button>
+      <button data-filter="starred">★ 只看精选</button>
+    </div>
+    <div class="status" id="status"></div>
+    <main id="list"></main>
+    <section class="sources-box" id="sources"></section>
+  </div>
+  <script>
+    const DATA_URL = 'https://raw.githubusercontent.com/Soreese/English-Little-Game-/refs/heads/main/data/latest.json';
+    const STORAGE_KEY = 'daily_expr_tags_v2';
+    const CACHE_KEY = 'daily_expr_cache_v2';
+    let items = [];
+    let currentFilter = 'all';
+    let speakingId = null;
+    let speakTimer = null;
+
+    function getTags() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+    function setTag(id, tag) {
+      const tags = getTags();
+      if (!tags[id]) tags[id] = {};
+      tags[id][tag] = !tags[id][tag];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tags));
+      render();
+    }
+    function stripHtml(str = '') { return String(str).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+    function escapeHtml(str = '') { return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
+    function escapeAttr(str = '') { return escapeHtml(str).replace(/'/g, "\\'"); }
+
+    function resetSpeak() {
+      if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
+      speakingId = null;
+    }
+
+    function speakText(text, btnId) {
+      if (!('speechSynthesis' in window)) { alert('当前浏览器不支持自带的语音朗读功能。'); return; }
+      const synth = window.speechSynthesis;
+      const isSame = speakingId === btnId;
+      synth.cancel();
+      resetSpeak();
+      if (isSame) { render(); return; }
+      const cleanText = stripHtml(text);
+      const utter = new SpeechSynthesisUtterance(cleanText);
+      utter.lang = 'en-US';
+      utter.rate = 0.95;
+      const voices = synth.getVoices();
+      const enVoice = voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang && v.lang.startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      speakingId = btnId;
+      render();
+      const finish = () => { if (speakingId === btnId) { resetSpeak(); render(); } };
+      utter.onend = finish;
+      utter.onerror = finish;
+      speakTimer = setTimeout(finish, Math.max(4000, cleanText.length * 90));
+      synth.speak(utter);
+    }
+
+    function render() {
+      const list = document.getElementById('list');
+      const sources = document.getElementById('sources');
+      const tags = getTags();
+      const filtered = items.filter(it => {
+        const id = it.expression;
+        if (currentFilter === 'spoken') return it.type === 'spoken';
+        if (currentFilter === 'written') return it.type === 'written';
+        if (currentFilter === 'starred') return tags[id] && tags[id].starred;
+        return true;
+      });
+      if (!filtered.length) {
+        list.innerHTML = `<div class="empty">当前筛选下还没有内容。</div>`;
+        sources.innerHTML = '';
+        return;
+      }
+      list.innerHTML = filtered.map((it, idx) => {
+        const id = it.expression;
+        const t = tags[id] || {};
+        const expr = stripHtml(it.expression);
+        const quote = stripHtml(it.quote);
+        const speakExprId = `expr-${idx}`;
+        const speakQuoteId = `quote-${idx}`;
+        const dim = t.learned || t.easy || t.boring;
+        return `
+          <article class="card ${dim ? 'dimmed' : ''}">
+            <div class="card-head">
+              <h2 class="expr">${idx + 1}. ${escapeHtml(expr)}</h2>
+              <span class="badge">${it.type === 'spoken' ? '🎙 口语' : '📰 书面'}</span>
+            </div>
+            ${it.definition ? `<div class="def">${escapeHtml(stripHtml(it.definition))}</div>` : ''}
+            ${quote ? `<blockquote>${escapeHtml(quote)}<div class="source-line">— ${escapeHtml(stripHtml(it.source || ''))}</div></blockquote>` : `<div class="source-line">— ${escapeHtml(stripHtml(it.source || ''))}</div>`}
+            ${it.tip ? `<div class="note">💡 ${escapeHtml(stripHtml(it.tip))}</div>` : ''}
+            ${it.usage ? `<div class="note">🎯 ${escapeHtml(stripHtml(it.usage))}</div>` : ''}
+            ${it.dictExample ? `<div class="dict">📖 ${escapeHtml(stripHtml(it.dictExample))}</div>` : ''}
+            <div class="actions">
+              <button class="speak-btn ${speakingId === speakExprId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(expr)}', '${speakExprId}')">${speakingId === speakExprId ? '⏹ 停止' : '🔊 读标题'}</button>
+              ${quote ? `<button class="speak-btn ${speakingId === speakQuoteId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(quote)}', '${speakQuoteId}')">${speakingId === speakQuoteId ? '⏹ 停止' : '🔊 读摘要'}</button>` : ''}
+              <button class="tag-btn ${t.learned ? 'learned' : ''}" onclick="setTag('${escapeAttr(id)}', 'learned')">${t.learned ? '✓ 学会了' : '学会了'}</button>
+              <button class="tag-btn ${t.easy ? 'easy' : ''}" onclick="setTag('${escapeAttr(id)}', 'easy')">太简单</button>
+              <button class="tag-btn ${t.boring ? 'boring' : ''}" onclick="setTag('${escapeAttr(id)}', 'boring')">不感兴趣</button>
+              <button class="tag-btn ${t.starred ? 'starred' : ''}" onclick="setTag('${escapeAttr(id)}', 'starred')">${t.starred ? '★ 已精选' : '☆ 精选'}</button>
+              ${it.youglish ? `<a href="${escapeHtml(it.youglish)}" target="_blank" rel="noopener">YouGlish</a>` : ''}
+              ${it.playphrase ? `<a href="${escapeHtml(it.playphrase)}" target="_blank" rel="noopener">PlayPhrase</a>` : ''}
+              ${it.google ? `<a href="${escapeHtml(it.google)}" target="_blank" rel="noopener">Google</a>` : ''}
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      sources.innerHTML = '<strong>来源</strong><br/>' + filtered.map((it, idx) => {
+        const parts = [`${idx + 1}.`];
+        if (it.sourceUrl) parts.push(`<a href="${escapeHtml(it.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(it.source || '原句页面')}</a>`);
+        if (it.youglish) parts.push(`<a href="${escapeHtml(it.youglish)}" target="_blank" rel="noopener">YouGlish</a>`);
+        if (it.playphrase) parts.push(`<a href="${escapeHtml(it.playphrase)}" target="_blank" rel="noopener">PlayPhrase</a>`);
+        if (it.google) parts.push(`<a href="${escapeHtml(it.google)}" target="_blank" rel="noopener">Google</a>`);
+        return parts.join(' · ');
+      }).join('<br/>');
+    }
+
+    async function loadData(force = false) {
+      const meta = document.getElementById('meta');
+      const status = document.getElementById('status');
+      if (!force) {
+        try {
+          const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+          if (cached && Array.isArray(cached.items) && cached.items.length) {
+            items = cached.items;
+            meta.textContent = `更新时间：${cached.updatedAt || '未知'} · 共 ${items.length} 条（本地缓存）`;
+            render();
+          }
+        } catch {}
+      }
+      status.textContent = '正在从 GitHub 拉取最新语料...';
+      try {
+        const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        items = Array.isArray(data.items) ? data.items : [];
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt, items }));
+        meta.textContent = `更新时间：${data.updatedAt || '未知'} · 共 ${items.length} 条`;
+        status.textContent = '已同步最新语料';
+        render();
+      } catch (err) {
+        status.textContent = `拉取失败：${err.message}`;
+        if (!items.length) render();
+      }
+    }
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentFilter = btn.dataset.filter;
+        render();
+      });
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const tags = getTags();
+      const starred = items.filter(it => tags[it.expression] && tags[it.expression].starred);
+      const text = starred.map(it => `★ **${it.expression}** · ${stripHtml(it.source || '')}\n${stripHtml(it.quote || '')}`).join('\n\n');
+      navigator.clipboard?.writeText(text || '暂无精选条目').then(() => alert(`已复制 ${starred.length} 条精选内容`));
+    });
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      window.addEventListener('beforeunload', () => window.speechSynthesis.cancel());
+    }
+    loadData(false);
+  </script>
+</body>
+</html>
