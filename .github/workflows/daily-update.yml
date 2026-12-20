@@ -25,6 +25,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
           LLM_BASE_URL: ${{ secrets.LLM_BASE_URL }}
           LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          MW_API_KEY: ${{ secrets.MW_API_KEY }}
         run: python scripts/fetch_daily.py
 
       - name: Commit and push updated data
