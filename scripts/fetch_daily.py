@@ -153,29 +153,49 @@ def load_recent_expressions(days_limit=30):
     return used
 
 def translate_mw_examples(items, api_key: str, model: str):
-    """只把抓到的真实 Merriam-Webster 英文例句交给 Gemini 翻译，不改原句。"""
-    targets = [(i, it["_mw_en"]) for i, it in enumerate(items) if it.get("_mw_en")]
-    if not targets:
-        return
-    lines = [f"[{idx}] {sent}" for idx, sent in targets]
-    prompt = (
-        "请把下面每条英文词典例句翻译成自然流畅的简体中文，严格按 JSON 对象返回 "
-        '{"translations": {"编号字符串": "中文翻译"}}，不要改写英文，不要添加多余解释。\n'
-        + "\n".join(lines)
-    )
-    try:
-        raw = gemini_request(prompt, api_key, model, json_mode=True)
-        trans_map = json.loads(raw).get("translations", {})
-        for idx, sent in targets:
-            zh = (trans_map.get(str(idx)) or "").strip()
-            if zh:
-                items[idx]["dictExample"] = f"{sent} {zh} — Merriam-Webster · AI 译"
-            else:
+    """抓到真实 Merriam-Webster 例句就只做翻译；没抓到的短语让 Gemini 补一条地道例句+中文，直接显示在网页上。"""
+    mw_targets = [(i, it["_mw_en"]) for i, it in enumerate(items) if it.get("_mw_en")]
+    if mw_targets:
+        lines = [f"[{idx}] {sent}" for idx, sent in mw_targets]
+        prompt = (
+            "请把下面每条英文词典例句翻译成自然流畅的简体中文，严格按 JSON 对象返回 "
+            '{"translations": {"编号字符串": "中文翻译"}}，不要改写英文，不要添加多余解释。\n'
+            + "\n".join(lines)
+        )
+        try:
+            raw = gemini_request(prompt, api_key, model, json_mode=True)
+            trans_map = json.loads(raw).get("translations", {})
+            for idx, sent in mw_targets:
+                zh = (trans_map.get(str(idx)) or "").strip()
+                if zh:
+                    items[idx]["dictExample"] = f"{sent} {zh} — Merriam-Webster · AI 译"
+                else:
+                    items[idx]["dictExample"] = f"{sent} — Merriam-Webster"
+        except Exception as e:
+            print(f"[WARN] Translation skipped: {e}")
+            for idx, sent in mw_targets:
                 items[idx]["dictExample"] = f"{sent} — Merriam-Webster"
-    except Exception as e:
-        print(f"[WARN] Translation skipped: {e}")
-        for idx, sent in targets:
-            items[idx]["dictExample"] = f"{sent} — Merriam-Webster"
+
+    # 词典没收录的短语：由 Gemini 直接补一条简短自然例句 + 中文，避免只能跳外链
+    missing_targets = [(i, it["expression"]) for i, it in enumerate(items) if not it.get("_mw_en")]
+    if missing_targets:
+        lines = [f"[{idx}] {expr}" for idx, expr in missing_targets]
+        prompt = (
+            "下面这些英文短语/句式在词典里未单独收录。请为每条写 1 个简短、地道、日常的英文例句并附简体中文翻译。"
+            '严格按 JSON 对象返回 {"examples": {"编号字符串": {"en": "英文例句", "zh": "中文翻译"}}}。\n'
+            + "\n".join(lines)
+        )
+        try:
+            raw = gemini_request(prompt, api_key, model, json_mode=True)
+            ex_map = json.loads(raw).get("examples", {})
+            for idx, _ in missing_targets:
+                pair = ex_map.get(str(idx)) or {}
+                en = (pair.get("en") or "").strip()
+                zh = (pair.get("zh") or "").strip()
+                if en:
+                    items[idx]["dictExample"] = f"{en} {zh} — AI 补充例句" if zh else f"{en} — AI 补充例句"
+        except Exception as e:
+            print(f"[WARN] Fallback example skipped: {e}")
 
 def main():
     api_key = os.environ.get("LLM_API_KEY", "").strip()
