@@ -103,8 +103,7 @@ def call_llm(entries, recent_used):
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("Missing LLM_API_KEY secret.")
-    base_url = (os.environ.get("LLM_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
-    model = os.environ.get("LLM_MODEL") or "gpt-4o-mini"
+    model = (os.environ.get("LLM_MODEL") or "gemini-2.5-flash").strip()
 
     context_lines = []
     for i, e in enumerate(entries, 1):
@@ -133,28 +132,31 @@ def call_llm(entries, recent_used):
 素材如下：
 """ + "\n".join(context_lines)
 
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
     body = json.dumps({
-        "model": model,
-        "temperature": 0.4,
-        "response_format": {"type": "json_object"},
-        "messages": [
-            {"role": "system", "content": "You output strictly valid JSON objects."},
-            {"role": "user", "content": prompt},
-        ],
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {
+            "temperature": 0.4,
+            "responseMimeType": "application/json",
+        },
     }).encode("utf-8")
 
     req = urllib.request.Request(
-        f"{base_url}/chat/completions",
+        url,
         data=body,
-        headers={
-            "Content-Type": "application/json",
-            "Authorization": f"Bearer {api_key}",
-        },
+        headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=60) as resp:
-        res_json = json.loads(resp.read().decode("utf-8"))
-    content = res_json["choices"][0]["message"]["content"]
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            res_json = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        print(f"[ERROR] Gemini API HTTP {e.code} | model={model}")
+        print(f"[ERROR] Response: {err_body}")
+        raise
+
+    content = res_json["candidates"][0]["content"]["parts"][0]["text"]
     parsed = json.loads(content)
     return parsed.get("items", [])
 
