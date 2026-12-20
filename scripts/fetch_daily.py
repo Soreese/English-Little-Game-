@@ -8,14 +8,14 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
 FEEDS = [
-    {"name": "The Tim Ferriss Show", "type": "spoken", "url": "https://rss.art19.com/tim-ferriss-show", "max": 2},
-    {"name": "Freakonomics Radio", "type": "spoken", "url": "https://feeds.simplecast.com/Y8lFbOT4", "max": 2},
-    {"name": "This American Life", "type": "spoken", "url": "https://www.thisamericanlife.org/podcast/rss.xml", "max": 2},
-    {"name": "NPR", "type": "spoken", "url": "https://feeds.npr.org/1001/rss.xml", "max": 2},
+    {"name": "The Tim Ferriss Show", "type": "spoken", "url": "https://rss.art19.com/tim-ferriss-show", "max": 3},
+    {"name": "Freakonomics Radio", "type": "spoken", "url": "https://feeds.simplecast.com/Y8lFbOT4", "max": 3},
+    {"name": "This American Life", "type": "spoken", "url": "https://www.thisamericanlife.org/podcast/rss.xml", "max": 3},
+    {"name": "NPR", "type": "spoken", "url": "https://feeds.npr.org/1001/rss.xml", "max": 3},
     {"name": "Huberman Lab", "type": "spoken", "url": "https://feeds.megaphone.fm/hubermanlab", "max": 2},
-    {"name": "The Guardian Opinion", "type": "written", "url": "https://www.theguardian.com/commentisfree/rss", "max": 2},
-    {"name": "The Atlantic", "type": "written", "url": "https://www.theatlantic.com/feed/all/", "max": 2},
-    {"name": "The Economist", "type": "written", "url": "https://www.economist.com/leaders/rss.xml", "max": 2},
+    {"name": "The Guardian Opinion", "type": "written", "url": "https://www.theguardian.com/commentisfree/rss", "max": 3},
+    {"name": "The Atlantic", "type": "written", "url": "https://www.theatlantic.com/feed/all/", "max": 3},
+    {"name": "The Economist", "type": "written", "url": "https://www.economist.com/leaders/rss.xml", "max": 3},
 ]
 
 def clean_text(raw: str) -> str:
@@ -31,7 +31,7 @@ def valid_url(url: str) -> str:
 
 def normalize_phrase(expr: str) -> str:
     s = re.sub(r"\([^)]*\)", " ", expr)
-    s = re.sub(r"\b(someone|somebody|something|somewhere)\b", " ", s, flags=re.I)
+    s = re.sub(r"\b(someone|somebody|something|somewhere|X|Y)\b", " ", s, flags=re.I)
     return re.sub(r"\s+", " ", s).strip() or expr
 
 def build_query_links(expr: str):
@@ -45,6 +45,54 @@ def build_query_links(expr: str):
         "google": f"https://www.google.com/search?q={q_full}%20%E7%94%A8%E6%B3%95",
     }
 
+def fetch_mw_entry(expr: str):
+    """抓取 Merriam-Webster 真实页面链接和一条短例句；抓不到就诚实留空。"""
+    core = normalize_phrase(expr)
+    slug = urllib.parse.quote(core.lower().strip())
+    mw_url = f"https://www.merriam-webster.com/dictionary/{slug}"
+    try:
+        req = urllib.request.Request(
+            mw_url,
+            headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/4.2)"},
+        )
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            page = resp.read().decode("utf-8", errors="ignore")
+        # 优先匹配例句标签
+        m = re.search(r'<span[^>]*class="[^"]*ex-sent[^"]*"[^>]*>(.*?)</span>', page, re.S)
+        if m:
+            ex = clean_text(m.group(1))
+            if len(ex.split()) >= 5:
+                return mw_url, ex
+        return mw_url, ""
+    except Exception:
+        return "", ""
+
+def gemini_request(prompt: str, api_key: str, model: str, json_mode: bool = True) -> str:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
+    gen_cfg = {"temperature": 0.4}
+    if json_mode:
+        gen_cfg["responseMimeType"] = "application/json"
+    body = json.dumps({
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": gen_cfg,
+    }).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            res_json = json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        err_body = e.read().decode("utf-8", errors="replace")
+        print(f"[ERROR] Gemini API HTTP {e.code} | model={model}")
+        print(f"[ERROR] Response: {err_body}")
+        raise
+    return res_json["candidates"][0]["content"]["parts"][0]["text"]
+
 def extract_audio(node):
     enc = node.find("enclosure")
     if enc is not None:
@@ -57,13 +105,13 @@ def fetch_rss_entries():
         try:
             req = urllib.request.Request(
                 cfg["url"],
-                headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/4.0)"},
+                headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/4.2)"},
             )
             with urllib.request.urlopen(req, timeout=12) as resp:
                 root = ET.fromstring(resp.read())
             for node in root.findall(".//item")[: cfg["max"]]:
                 title = clean_text(node.findtext("title", ""))
-                desc = clean_text(node.findtext("description", ""))[:500]
+                desc = clean_text(node.findtext("description", ""))[:600]
                 link = valid_url(clean_text(node.findtext("link", ""))) or valid_url(clean_text(node.findtext("guid", "")))
                 audio = extract_audio(node)
                 if title or desc:
@@ -99,21 +147,50 @@ def load_recent_expressions(days_limit=30):
             pass
     return used
 
-def call_llm(entries, recent_used):
+def translate_mw_examples(items, api_key: str, model: str):
+    """只把抓到的真实 Merriam-Webster 英文例句交给 Gemini 翻译，不改原句。"""
+    targets = [(i, it["_mw_en"]) for i, it in enumerate(items) if it.get("_mw_en")]
+    if not targets:
+        return
+    lines = [f"[{idx}] {sent}" for idx, sent in targets]
+    prompt = (
+        "请把下面每条英文词典例句翻译成自然流畅的简体中文，严格按 JSON 对象返回 "
+        '{"translations": {"编号字符串": "中文翻译"}}，不要改写英文，不要添加多余解释。\n'
+        + "\n".join(lines)
+    )
+    try:
+        raw = gemini_request(prompt, api_key, model, json_mode=True)
+        trans_map = json.loads(raw).get("translations", {})
+        for idx, sent in targets:
+            zh = (trans_map.get(str(idx)) or "").strip()
+            if zh:
+                items[idx]["dictExample"] = f"{sent} {zh} — Merriam-Webster · AI 译"
+            else:
+                items[idx]["dictExample"] = f"{sent} — Merriam-Webster"
+    except Exception as e:
+        print(f"[WARN] Translation skipped: {e}")
+        for idx, sent in targets:
+            items[idx]["dictExample"] = f"{sent} — Merriam-Webster"
+
+def main():
     api_key = os.environ.get("LLM_API_KEY", "").strip()
     if not api_key:
         raise RuntimeError("Missing LLM_API_KEY secret.")
-    model = (os.environ.get("LLM_MODEL") or "gemini-3.5-flash-lite").strip()
+    model = (os.environ.get("LLM_MODEL") or "gemini-3.5-flash-lite").strip().removeprefix("models/")
 
-    context_lines = []
-    for i, e in enumerate(entries, 1):
-        context_lines.append(
-            f"[{i}] type={e['type']} | source={e['source']} | title={e['title']} | text={e['text']}"
-        )
+    entries = fetch_rss_entries()
+    if not entries:
+        raise RuntimeError("No RSS entries fetched.")
+
+    recent_used = load_recent_expressions()
+    context_lines = [
+        f"[{i}] type={e['type']} | source={e['source']} | title={e['title']} | text={e['text']}"
+        for i, e in enumerate(entries, 1)
+    ]
     avoid_list = ", ".join(sorted(list(recent_used))[:60])
 
     prompt = f"""你是一位严格的英语教学编辑。下面是从热门播客和外刊 RSS 抓取的真实素材（编号 [1]~[{len(entries)}]）。
-请从中挑选出 **8 到 12 条** 高质量英文表达（口语 spoken 和书面 written 都要有），**绝对不要**把整期节目标题当成表达！
+请从中**严格挑选出 12 到 15 条**高质量英文表达（口语 spoken 和书面 written 大致各半），**绝对不要**把整期节目标题当成表达！
 
 优先挑选：习语、短语动词、地道搭配、句式框架（如 so much for X, not so much X as Y, to say nothing of, if anything, for all X）、话语标记。
 避免重复这些近期已发过的表达：{avoid_list or '无'}
@@ -127,46 +204,12 @@ def call_llm(entries, recent_used):
 - tip: 一两句中文讲解（解释字面含义与地道用法）
 - usage: 一句中文说明使用场景
 - synonyms: 1~3个近义英文说法，用 " · " 分隔（不确定就留空字符串）
-- dictExample: 词典未核对时请留空字符串 "词典未单独收录"，不要编造权威词典例句
 
 素材如下：
 """ + "\n".join(context_lines)
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
-    body = json.dumps({
-        "contents": [{"parts": [{"text": prompt}]}],
-        "generationConfig": {
-            "temperature": 0.4,
-            "responseMimeType": "application/json",
-        },
-    }).encode("utf-8")
-
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=60) as resp:
-            res_json = json.loads(resp.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        err_body = e.read().decode("utf-8", errors="replace")
-        print(f"[ERROR] Gemini API HTTP {e.code} | model={model}")
-        print(f"[ERROR] Response: {err_body}")
-        raise
-
-    content = res_json["candidates"][0]["content"]["parts"][0]["text"]
-    parsed = json.loads(content)
-    return parsed.get("items", [])
-
-def main():
-    entries = fetch_rss_entries()
-    if not entries:
-        raise RuntimeError("No RSS entries fetched.")
-
-    recent_used = load_recent_expressions()
-    raw_items = call_llm(entries, recent_used)
+    raw_text = gemini_request(prompt, api_key, model, json_mode=True)
+    raw_items = json.loads(raw_text).get("items", [])
 
     items = []
     seen = set()
@@ -179,24 +222,33 @@ def main():
         idx = raw.get("sourceIndex")
         ent = entries[idx - 1] if isinstance(idx, int) and 1 <= idx <= len(entries) else entries[0]
 
+        mw_url, mw_ex = fetch_mw_entry(expr)
         items.append({
             "expression": expr,
             "type": raw.get("type") if raw.get("type") in ("spoken", "written") else ent["type"],
             "source": ent["source"],
             "sourceUrl": ent["sourceUrl"],
             "audioUrl": ent["audioUrl"],
+            # 预留动态时间戳字段；RSS 无时间轴时留空，绝不编造
+            "audioStart": None,
+            "audioEnd": None,
             "quote": (raw.get("quote") or ent["text"] or ent["title"]).strip(),
             "definition": (raw.get("definition") or "").strip(),
             "tip": (raw.get("tip") or "").strip(),
             "usage": (raw.get("usage") or "").strip(),
             "synonyms": (raw.get("synonyms") or "").strip(),
-            "dictExample": (raw.get("dictExample") or "词典未单独收录").strip(),
-            "dictUrl": "",
+            "dictExample": "词典未单独收录",
+            "dictUrl": mw_url,
+            "_mw_en": mw_ex,
             **build_query_links(expr),
         })
 
     if not items:
         raise RuntimeError("LLM returned no valid new expressions.")
+
+    translate_mw_examples(items, api_key, model)
+    for it in items:
+        it.pop("_mw_en", None)
 
     now = datetime.now(timezone.utc)
     today = now.strftime("%Y-%m-%d")
