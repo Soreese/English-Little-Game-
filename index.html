@@ -600,7 +600,7 @@
 
     async function loadDates() {
       try {
-        const res = await fetch(`${RAW_BASE}/index.json?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`data/${file}?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.dates) && data.dates.length) {
@@ -623,7 +623,7 @@
 
       const file = targetDate && targetDate !== 'latest' ? `${targetDate}.json` : 'latest.json';
       try {
-        const res = await fetch(`${RAW_BASE}/${file}?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`data/${file}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         items = Array.isArray(data.items) ? data.items : [];
