@@ -6,52 +6,231 @@
   <title>每日地道英文表达</title>
   <style>
     :root {
-      --bg: #f7f7f5;
+      --bg: #f6f6f3;
       --card: #ffffff;
-      --text: #1f2328;
-      --muted: #656d76;
-      --border: #e5e7eb;
+      --text: #1c1917;
+      --muted: #6b7280;
+      --subtle: #9ca3af;
+      --border: #e7e5e4;
       --accent: #2563eb;
       --accent-soft: #eff6ff;
+      --quote-bg: #f8fafc;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
     }
-    .container { max-width: 820px; margin: 0 auto; padding: 20px 16px 60px; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
-    h1 { margin: 0; font-size: 22px; }
-    .meta { font-size: 13px; color: var(--muted); margin-top: 4px; }
-    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    button { border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+    .container {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 18px 14px 64px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
     button:hover { background: #f3f4f6; }
-    button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 1px 2px rgba(0,0,0,0.03); }
-    .card.dimmed { opacity: 0.55; }
-    .card-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .expr { font-size: 17px; font-weight: 700; margin: 0; }
-    .def { color: var(--muted); font-size: 14px; margin: 2px 0 10px; font-style: italic; }
-    .badge { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
-    blockquote { margin: 10px 0; padding: 10px 14px; background: #f9fafb; border-left: 3px solid var(--accent); border-radius: 0 8px 8px 0; font-size: 15px; }
-    .source-line { font-size: 12px; color: var(--muted); margin-top: 4px; }
-    .note { font-size: 14px; margin: 6px 0; }
-    .dict { font-size: 13px; background: #f8fafc; border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
-    .actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; align-items: center; }
-    .actions a { font-size: 12px; color: var(--accent); text-decoration: none; padding: 4px 8px; border-radius: 6px; background: var(--accent-soft); }
-    .tag-btn.starred { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
-    .tag-btn.learned { background: #dcfce7; border-color: #22c55e; color: #166534; }
-    .tag-btn.easy { background: #e0e7ff; border-color: #6366f1; color: #3730a3; }
-    .tag-btn.boring { background: #f3f4f6; border-color: #9ca3af; color: #4b5563; }
-    .speak-btn { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; font-weight: 500; }
-    .speak-btn.speaking { background: #2563eb; border-color: #2563eb; color: #fff; }
-    .sources-box { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
-    .sources-box a { color: var(--accent); text-decoration: none; }
-    .empty { text-align: center; color: var(--muted); padding: 40px 20px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
-    .status { font-size: 12px; color: var(--muted); margin-bottom: 12px; }
+    button.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 22px 2px 12px;
+      color: var(--text);
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 16px 14px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.025);
+    }
+    .card.dimmed { opacity: 0.52; }
+    .expr {
+      font-size: 17px;
+      font-weight: 700;
+      line-height: 1.4;
+      margin: 0;
+      color: var(--text);
+    }
+    .def {
+      color: var(--muted);
+      font-size: 14px;
+      font-style: italic;
+      margin: 3px 0 10px;
+    }
+    blockquote {
+      margin: 10px 0 12px;
+      padding: 10px 14px;
+      background: var(--quote-bg);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      font-size: 15px;
+      color: #1f2937;
+    }
+    .source-line {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+    .notes {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 14px;
+      color: #374151;
+      margin: 8px 0;
+    }
+    .notes p { margin: 0; }
+    .dict {
+      font-size: 13.5px;
+      line-height: 1.55;
+      background: #fafaf9;
+      border: 1px solid #eceae7;
+      border-radius: 8px;
+      padding: 9px 12px;
+      margin-top: 10px;
+      color: #374151;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid #f2f1ef;
+      align-items: center;
+    }
+    .controls button {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+    .speak-btn {
+      border-color: #dbeafe;
+      background: var(--accent-soft);
+      color: #1d4ed8;
+    }
+    .speak-btn.speaking {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .tag-btn.learned { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .tag-btn.easy { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; }
+    .tag-btn.boring { background: #f3f4f6; border-color: #d1d5db; color: #4b5563; }
+    .tag-btn.starred { background: #fef3c7; border-color: #fcd34d; color: #92400e; }
+    .closing-note {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 22px 2px 14px;
+    }
+    .sources-box {
+      padding: 14px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.85;
+    }
+    .sources-box strong {
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+      font-size: 13px;
+    }
+    .sources-box a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .checklist-panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .checklist-summary {
+      font-size: 13.5px;
+      font-weight: 600;
+      margin-bottom: 12px;
+      color: var(--text);
+    }
+    .checklist-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px dashed #f0efed;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item.checked {
+      color: var(--subtle);
+      text-decoration: line-through;
+    }
+    .checklist-item input { margin-top: 4px; }
+    .empty {
+      text-align: center;
+      color: var(--muted);
+      padding: 36px 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--subtle);
+      margin-bottom: 6px;
+      min-height: 16px;
+    }
   </style>
 </head>
 <body>
@@ -59,33 +238,44 @@
     <header>
       <div>
         <h1>每日地道英文表达</h1>
-        <div class="meta" id="meta">正在自动加载最新语料...</div>
+        <div class="meta" id="meta">正在加载最新语料...</div>
       </div>
-      <div class="toolbar" style="margin-bottom:0">
+      <div class="top-actions">
         <button id="refreshBtn">🔄 刷新</button>
+        <button id="exportFeedbackBtn">💬 复制反馈</button>
         <button id="exportBtn">📋 导出精选</button>
       </div>
     </header>
-    <div class="toolbar">
-      <button class="active" data-filter="all">全部</button>
-      <button data-filter="spoken">🎙 口语</button>
+
+    <div class="tabs">
+      <button class="active" data-filter="spoken">🎙 口语</button>
       <button data-filter="written">📰 书面</button>
       <button data-filter="starred">★ 只看精选</button>
+      <button data-filter="weekly">☐ 本周清单</button>
     </div>
+
     <div class="status" id="status"></div>
     <main id="list"></main>
-    <section class="sources-box" id="sources"></section>
+    <div id="footer"></div>
   </div>
+
   <script>
     const DATA_URL = 'https://raw.githubusercontent.com/Soreese/English-Little-Game-/refs/heads/main/data/latest.json';
     const STORAGE_KEY = 'daily_expr_tags_v2';
+    const CHECKLIST_KEY = 'daily_expr_checklist_v1';
     const CACHE_KEY = 'daily_expr_cache_v2';
+    const SLOT_LABEL = { morning: '早上', noon: '中午', evening: '晚上' };
+    const SLOT_ORDER = ['morning', 'noon', 'evening'];
     let items = [];
-    let currentFilter = 'all';
+    let lastUpdatedAt = '';
+    let currentFilter = 'spoken';
     let speakingId = null;
     let speakTimer = null;
 
-    function getTags() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+    function getTags() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+      catch { return {}; }
+    }
     function setTag(id, tag) {
       const tags = getTags();
       if (!tags[id]) tags[id] = {};
@@ -93,17 +283,36 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(tags));
       render();
     }
-    function stripHtml(str = '') { return String(str).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
-    function escapeHtml(str = '') { return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s])); }
-    function escapeAttr(str = '') { return escapeHtml(str).replace(/'/g, "\\'"); }
-
+    function getChecklist() {
+      try { return JSON.parse(localStorage.getItem(CHECKLIST_KEY) || '{}'); }
+      catch { return {}; }
+    }
+    function toggleChecklist(id) {
+      const cl = getChecklist();
+      cl[id] = !cl[id];
+      localStorage.setItem(CHECKLIST_KEY, JSON.stringify(cl));
+      render();
+    }
+    function stripHtml(str = '') {
+      return String(str).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+    function escapeAttr(str = '') {
+      return escapeHtml(str).replace(/'/g, "\\'");
+    }
     function resetSpeak() {
       if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
       speakingId = null;
     }
-
     function speakText(text, btnId) {
-      if (!('speechSynthesis' in window)) { alert('当前浏览器不支持自带的语音朗读功能。'); return; }
+      if (!('speechSynthesis' in window)) {
+        alert('当前浏览器不支持自带的语音朗读功能。');
+        return;
+      }
       const synth = window.speechSynthesis;
       const isSame = speakingId === btnId;
       synth.cancel();
@@ -118,17 +327,149 @@
       if (enVoice) utter.voice = enVoice;
       speakingId = btnId;
       render();
-      const finish = () => { if (speakingId === btnId) { resetSpeak(); render(); } };
+      const finish = () => {
+        if (speakingId === btnId) { resetSpeak(); render(); }
+      };
       utter.onend = finish;
       utter.onerror = finish;
       speakTimer = setTimeout(finish, Math.max(4000, cleanText.length * 90));
       synth.speak(utter);
     }
 
+    function renderCard(it, displayIndex, keyPrefix) {
+      const tags = getTags();
+      const id = it.expression;
+      const t = tags[id] || {};
+      const expr = stripHtml(it.expression);
+      const quote = stripHtml(it.quote);
+      const def = stripHtml(it.definition);
+      const tip = stripHtml(it.tip);
+      const usage = stripHtml(it.usage);
+      const synonyms = stripHtml(it.synonyms);
+      const dictExample = stripHtml(it.dictExample);
+      const source = stripHtml(it.source);
+      const speakExprId = `${keyPrefix}-expr-${displayIndex}`;
+      const speakQuoteId = `${keyPrefix}-quote-${displayIndex}`;
+      const dim = t.learned || t.easy || t.boring;
+
+      const noteLines = [];
+      if (tip) noteLines.push(`<p>💡 ${escapeHtml(tip)}</p>`);
+      if (usage) noteLines.push(`<p>🎯 ${escapeHtml(usage)}</p>`);
+      if (synonyms) noteLines.push(`<p>🔁 ${escapeHtml(synonyms)}</p>`);
+
+      const dictBlock = dictExample
+        ? `<div class="dict">📖 ${escapeHtml(dictExample)}</div>`
+        : (it.dictMissing ? `<div class="dict">📖 词典未单独收录</div>` : '');
+
+      return `
+        <article class="card ${dim ? 'dimmed' : ''}">
+          <h2 class="expr">${displayIndex}. ${escapeHtml(expr)}</h2>
+          ${def ? `<div class="def">${escapeHtml(def)}</div>` : ''}
+          ${quote
+            ? `<blockquote>${escapeHtml(quote)}${source ? `<div class="source-line">— ${escapeHtml(source)}</div>` : ''}</blockquote>`
+            : (source ? `<div class="source-line">— ${escapeHtml(source)}</div>` : '')
+          }
+          ${noteLines.length ? `<div class="notes">${noteLines.join('')}</div>` : ''}
+          ${dictBlock}
+          <div class="controls">
+            <button class="speak-btn ${speakingId === speakExprId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(expr)}', '${speakExprId}')">${speakingId === speakExprId ? '⏹ 停止' : '🔊 读表达'}</button>
+            ${quote ? `<button class="speak-btn ${speakingId === speakQuoteId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(quote)}', '${speakQuoteId}')">${speakingId === speakQuoteId ? '⏹ 停止' : '🔊 读原句'}</button>` : ''}
+            <button class="tag-btn ${t.learned ? 'learned' : ''}" onclick="setTag('${escapeAttr(id)}', 'learned')">${t.learned ? '✓ 学会了' : '学会了'}</button>
+            <button class="tag-btn ${t.easy ? 'easy' : ''}" onclick="setTag('${escapeAttr(id)}', 'easy')">太简单</button>
+            <button class="tag-btn ${t.boring ? 'boring' : ''}" onclick="setTag('${escapeAttr(id)}', 'boring')">不感兴趣</button>
+            <button class="tag-btn ${t.starred ? 'starred' : ''}" onclick="setTag('${escapeAttr(id)}', 'starred')">${t.starred ? '★ 已精选' : '☆ 精选'}</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderSourceList(groupItems) {
+      return groupItems.map((it, i) => {
+        const parts = [`${i + 1}`];
+        if (it.sourceUrl) parts.push(`<a href="${escapeHtml(it.sourceUrl)}" target="_blank" rel="noopener">原句</a>`);
+        if (it.dictUrl) parts.push(`<a href="${escapeHtml(it.dictUrl)}" target="_blank" rel="noopener">词典</a>`);
+        if (it.youglish) parts.push(`<a href="${escapeHtml(it.youglish)}" target="_blank" rel="noopener">YouGlish</a>`);
+        if (it.playphrase) parts.push(`<a href="${escapeHtml(it.playphrase)}" target="_blank" rel="noopener">PlayPhrase</a>`);
+        if (it.google) parts.push(`<a href="${escapeHtml(it.google)}" target="_blank" rel="noopener">Google</a>`);
+        return parts.join(' · ');
+      }).join('<br/>');
+    }
+
+    function renderWeeklyChecklist() {
+      const list = document.getElementById('list');
+      const footer = document.getElementById('footer');
+      const tags = getTags();
+      const cl = getChecklist();
+      const starred = items.filter(it => tags[it.expression] && tags[it.expression].starred);
+      const dateLabel = (lastUpdatedAt || '').slice(0, 10) || '今日';
+
+      const renderRow = (it, showStar) => {
+        const id = it.expression;
+        const checked = !!cl[id];
+        const zh = stripHtml(it.meaningZh || it.definition || it.source || '');
+        const prefix = showStar && tags[id] && tags[id].starred ? '★ ' : '';
+        return `
+          <label class="checklist-item ${checked ? 'checked' : ''}">
+            <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleChecklist('${escapeAttr(id)}')" />
+            <span>${prefix}<strong>${escapeHtml(stripHtml(id))}</strong>${zh ? ` · ${escapeHtml(zh)}` : ''}</span>
+          </label>
+        `;
+      };
+
+      const spoken = items.filter(it => it.type === 'spoken');
+      const written = items.filter(it => it.type === 'written');
+
+      let html = `<div class="checklist-panel">`;
+      html += `<div class="checklist-summary">本周共 ${items.length} 条，标星 ${starred.length} 条</div>`;
+      if (starred.length) {
+        html += `<div class="section-title" style="margin-top:8px;">★ 标星精选</div>`;
+        html += starred.map(it => renderRow(it, false)).join('');
+      }
+      html += `<div class="section-title">${escapeHtml(dateLabel)}</div>`;
+      if (spoken.length) {
+        html += `<div style="font-size:13px;font-weight:600;color:var(--muted);margin:6px 0;">🎙 口语</div>`;
+        html += spoken.map(it => renderRow(it, true)).join('');
+      }
+      if (written.length) {
+        html += `<div style="font-size:13px;font-weight:600;color:var(--muted);margin:10px 0 6px;">📰 书面</div>`;
+        html += written.map(it => renderRow(it, true)).join('');
+      }
+      html += `</div>`;
+      list.innerHTML = html;
+      footer.innerHTML = `<p class="closing-note">想回就回编号，不回也没关系。</p>`;
+    }
+
+    function renderGroupBySlot(groupItems, iconLabel, prefix) {
+      const hasSlot = groupItems.some(it => it.slot && SLOT_LABEL[it.slot]);
+      if (!hasSlot) {
+        return `<div class="section-title">${iconLabel}</div>` +
+          groupItems.map((it, i) => renderCard(it, i + 1, prefix)).join('');
+      }
+      let out = '';
+      SLOT_ORDER.forEach(slot => {
+        const sub = groupItems.filter(it => (it.slot || 'morning') === slot);
+        if (!sub.length) return;
+        out += `<div class="section-title">${iconLabel} · ${SLOT_LABEL[slot]}</div>`;
+        out += sub.map((it, i) => renderCard(it, i + 1, `${prefix}-${slot}`)).join('');
+      });
+      return out;
+    }
+
     function render() {
       const list = document.getElementById('list');
-      const sources = document.getElementById('sources');
+      const footer = document.getElementById('footer');
       const tags = getTags();
+
+      if (currentFilter === 'weekly') {
+        if (!items.length) {
+          list.innerHTML = `<div class="empty">还没有语料。</div>`;
+          footer.innerHTML = '';
+          return;
+        }
+        renderWeeklyChecklist();
+        return;
+      }
+
       const filtered = items.filter(it => {
         const id = it.expression;
         if (currentFilter === 'spoken') return it.type === 'spoken';
@@ -136,53 +477,29 @@
         if (currentFilter === 'starred') return tags[id] && tags[id].starred;
         return true;
       });
+
       if (!filtered.length) {
         list.innerHTML = `<div class="empty">当前筛选下还没有内容。</div>`;
-        sources.innerHTML = '';
+        footer.innerHTML = '';
         return;
       }
-      list.innerHTML = filtered.map((it, idx) => {
-        const id = it.expression;
-        const t = tags[id] || {};
-        const expr = stripHtml(it.expression);
-        const quote = stripHtml(it.quote);
-        const speakExprId = `expr-${idx}`;
-        const speakQuoteId = `quote-${idx}`;
-        const dim = t.learned || t.easy || t.boring;
-        return `
-          <article class="card ${dim ? 'dimmed' : ''}">
-            <div class="card-head">
-              <h2 class="expr">${idx + 1}. ${escapeHtml(expr)}</h2>
-              <span class="badge">${it.type === 'spoken' ? '🎙 口语' : '📰 书面'}</span>
-            </div>
-            ${it.definition ? `<div class="def">${escapeHtml(stripHtml(it.definition))}</div>` : ''}
-            ${quote ? `<blockquote>${escapeHtml(quote)}<div class="source-line">— ${escapeHtml(stripHtml(it.source || ''))}</div></blockquote>` : `<div class="source-line">— ${escapeHtml(stripHtml(it.source || ''))}</div>`}
-            ${it.tip ? `<div class="note">💡 ${escapeHtml(stripHtml(it.tip))}</div>` : ''}
-            ${it.usage ? `<div class="note">🎯 ${escapeHtml(stripHtml(it.usage))}</div>` : ''}
-            ${it.dictExample ? `<div class="dict">📖 ${escapeHtml(stripHtml(it.dictExample))}</div>` : ''}
-            <div class="actions">
-              <button class="speak-btn ${speakingId === speakExprId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(expr)}', '${speakExprId}')">${speakingId === speakExprId ? '⏹ 停止' : '🔊 读标题'}</button>
-              ${quote ? `<button class="speak-btn ${speakingId === speakQuoteId ? 'speaking' : ''}" onclick="speakText('${escapeAttr(quote)}', '${speakQuoteId}')">${speakingId === speakQuoteId ? '⏹ 停止' : '🔊 读摘要'}</button>` : ''}
-              <button class="tag-btn ${t.learned ? 'learned' : ''}" onclick="setTag('${escapeAttr(id)}', 'learned')">${t.learned ? '✓ 学会了' : '学会了'}</button>
-              <button class="tag-btn ${t.easy ? 'easy' : ''}" onclick="setTag('${escapeAttr(id)}', 'easy')">太简单</button>
-              <button class="tag-btn ${t.boring ? 'boring' : ''}" onclick="setTag('${escapeAttr(id)}', 'boring')">不感兴趣</button>
-              <button class="tag-btn ${t.starred ? 'starred' : ''}" onclick="setTag('${escapeAttr(id)}', 'starred')">${t.starred ? '★ 已精选' : '☆ 精选'}</button>
-              ${it.youglish ? `<a href="${escapeHtml(it.youglish)}" target="_blank" rel="noopener">YouGlish</a>` : ''}
-              ${it.playphrase ? `<a href="${escapeHtml(it.playphrase)}" target="_blank" rel="noopener">PlayPhrase</a>` : ''}
-              ${it.google ? `<a href="${escapeHtml(it.google)}" target="_blank" rel="noopener">Google</a>` : ''}
-            </div>
-          </article>
-        `;
-      }).join('');
 
-      sources.innerHTML = '<strong>来源</strong><br/>' + filtered.map((it, idx) => {
-        const parts = [`${idx + 1}.`];
-        if (it.sourceUrl) parts.push(`<a href="${escapeHtml(it.sourceUrl)}" target="_blank" rel="noopener">${escapeHtml(it.source || '原句页面')}</a>`);
-        if (it.youglish) parts.push(`<a href="${escapeHtml(it.youglish)}" target="_blank" rel="noopener">YouGlish</a>`);
-        if (it.playphrase) parts.push(`<a href="${escapeHtml(it.playphrase)}" target="_blank" rel="noopener">PlayPhrase</a>`);
-        if (it.google) parts.push(`<a href="${escapeHtml(it.google)}" target="_blank" rel="noopener">Google</a>`);
-        return parts.join(' · ');
-      }).join('<br/>');
+      if (currentFilter === 'spoken') {
+        list.innerHTML = renderGroupBySlot(filtered, '🎙 口语', 's');
+      } else if (currentFilter === 'written') {
+        list.innerHTML = renderGroupBySlot(filtered, '📰 书面', 'w');
+      } else {
+        list.innerHTML = `<div class="section-title">★ 精选</div>` +
+          filtered.map((it, i) => renderCard(it, i + 1, 'star')).join('');
+      }
+
+      footer.innerHTML = `
+        <p class="closing-note">学会了、太简单、不感兴趣、精选，随手回编号就行，比如“3 太简单，5 精选”。不回也没关系。</p>
+        <section class="sources-box">
+          <strong>来源</strong>
+          ${renderSourceList(filtered)}
+        </section>
+      `;
     }
 
     async function loadData(force = false) {
@@ -193,20 +510,22 @@
           const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
           if (cached && Array.isArray(cached.items) && cached.items.length) {
             items = cached.items;
-            meta.textContent = `更新时间：${cached.updatedAt || '未知'} · 共 ${items.length} 条（本地缓存）`;
+            lastUpdatedAt = cached.updatedAt || '';
+            meta.textContent = `更新时间：${lastUpdatedAt || '未知'} · 共 ${items.length} 条（本地缓存）`;
             render();
           }
         } catch {}
       }
-      status.textContent = '正在从 GitHub 拉取最新语料...';
+      status.textContent = '正在同步最新语料...';
       try {
         const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json();
         items = Array.isArray(data.items) ? data.items : [];
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: data.updatedAt, items }));
-        meta.textContent = `更新时间：${data.updatedAt || '未知'} · 共 ${items.length} 条`;
-        status.textContent = '已同步最新语料';
+        lastUpdatedAt = data.updatedAt || '';
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ updatedAt: lastUpdatedAt, items }));
+        meta.textContent = `更新时间：${lastUpdatedAt || '未知'} · 共 ${items.length} 条`;
+        status.textContent = '';
         render();
       } catch (err) {
         status.textContent = `拉取失败：${err.message}`;
@@ -228,6 +547,20 @@
       const starred = items.filter(it => tags[it.expression] && tags[it.expression].starred);
       const text = starred.map(it => `★ **${it.expression}** · ${stripHtml(it.source || '')}\n${stripHtml(it.quote || '')}`).join('\n\n');
       navigator.clipboard?.writeText(text || '暂无精选条目').then(() => alert(`已复制 ${starred.length} 条精选内容`));
+    });
+    document.getElementById('exportFeedbackBtn').addEventListener('click', () => {
+      const tags = getTags();
+      const groups = { learned: [], easy: [], boring: [], starred: [] };
+      const labels = { learned: '学会了', easy: '太简单', boring: '不感兴趣', starred: '★ 精选' };
+      items.forEach(it => {
+        const t = tags[it.expression] || {};
+        Object.keys(groups).forEach(k => { if (t[k]) groups[k].push(it.expression); });
+      });
+      const lines = Object.keys(groups)
+        .filter(k => groups[k].length)
+        .map(k => `${labels[k]}：\n` + groups[k].map(e => `- ${e}`).join('\n'));
+      const text = lines.join('\n\n') || '暂无标记反馈';
+      navigator.clipboard?.writeText(text).then(() => alert('已复制全部反馈记录，可直接粘贴发给我'));
     });
     if ('speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
