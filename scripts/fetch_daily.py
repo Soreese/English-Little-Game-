@@ -46,26 +46,31 @@ def build_query_links(expr: str):
     }
 
 def fetch_mw_entry(expr: str):
-    """抓取 Merriam-Webster 真实页面链接和一条短例句；抓不到就诚实留空。"""
+    """通过 Merriam-Webster Learner's API 抓取真实短例句；未配置 Key 或未收录时诚实留空。"""
     core = normalize_phrase(expr)
     slug = urllib.parse.quote(core.lower().strip())
     mw_url = f"https://www.merriam-webster.com/dictionary/{slug}"
-    try:
-        req = urllib.request.Request(
-            mw_url,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; EnglishLittleGame/4.2)"},
-        )
-        with urllib.request.urlopen(req, timeout=8) as resp:
-            page = resp.read().decode("utf-8", errors="ignore")
-        # 优先匹配例句标签
-        m = re.search(r'<span[^>]*class="[^"]*ex-sent[^"]*"[^>]*>(.*?)</span>', page, re.S)
-        if m:
-            ex = clean_text(m.group(1))
-            if len(ex.split()) >= 5:
-                return mw_url, ex
+    api_key = os.environ.get("MW_API_KEY", "").strip()
+    if not api_key:
         return mw_url, ""
+    api_url = (
+        f"https://www.dictionaryapi.com/api/v3/references/learners/json/"
+        f"{slug}?key={urllib.parse.quote(api_key)}"
+    )
+    try:
+        req = urllib.request.Request(api_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        if isinstance(payload, list) and payload and isinstance(payload[0], dict):
+            raw_dump = json.dumps(payload[0], ensure_ascii=False)
+            m = re.search(r'"t"\s*:\s*"([^"]+)"', raw_dump)
+            if m:
+                ex = clean_text(re.sub(r"\{[^}]*\}", " ", m.group(1)))
+                if len(ex.split()) >= 4:
+                    return mw_url, ex
     except Exception:
-        return "", ""
+        pass
+    return mw_url, ""
 
 def gemini_request(prompt: str, api_key: str, model: str, json_mode: bool = True) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}"
