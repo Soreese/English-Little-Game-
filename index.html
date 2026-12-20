@@ -323,7 +323,6 @@
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
       catch { return {}; }
     }
-    // 学会了 / 太简单 / 不感兴趣 三选一互斥；精选可独立叠加
     function setStatusTag(id, chosen) {
       const tags = getTags();
       if (!tags[id]) tags[id] = {};
@@ -364,6 +363,24 @@
       const s = String(u).trim();
       return s.startsWith('http://') || s.startsWith('https://') ? s : '';
     }
+    function normalizePhrase(expr = '') {
+      return String(expr)
+        .replace(/\([^)]*\)/g, ' ')
+        .replace(/\b(someone|somebody|something|somewhere)\b/gi, ' ')
+        .replace(/\s+/g, ' ')
+        .trim() || expr;
+    }
+    function buildQueryLinks(expr) {
+      const core = normalizePhrase(expr);
+      const qCore = encodeURIComponent(core);
+      const shortCore = encodeURIComponent(core.split(/\s+/).slice(0, 5).join(' '));
+      const qFull = encodeURIComponent(expr);
+      return {
+        youglish: `https://youglish.com/pronounce/${qCore}/english`,
+        playphrase: `https://www.playphrase.me/#/search?q=${shortCore}`,
+        google: `https://www.google.com/search?q=${qFull}%20%E8%AE%B2%E8%A7%A3`
+      };
+    }
     function pickBestVoice(voices) {
       const preferred = ['Natural', 'Neural', 'Online', 'Aria', 'Jenny', 'Guy', 'Samantha', 'Google US English'];
       for (const kw of preferred) {
@@ -402,16 +419,6 @@
       synth.speak(utter);
     }
 
-    function buildQueryLinks(expr) {
-      const q = encodeURIComponent(expr);
-      const shortQ = encodeURIComponent(expr.split(/\s+/).slice(0, 5).join(' '));
-      return {
-        youglish: `https://youglish.com/pronounce/${q}/english`,
-        playphrase: `https://www.playphrase.me/#/search?q=${shortQ}`,
-        google: `https://www.google.com/search?q=${q}%20%E8%AE%B2%E8%A7%A3`
-      };
-    }
-
     function renderCard(it, displayIndex, keyPrefix) {
       const tags = getTags();
       const id = it.expression;
@@ -426,6 +433,7 @@
       const dictExample = stripHtml(it.dictExample);
       const source = stripHtml(it.source);
       const srcUrl = validUrl(it.sourceUrl);
+      const dictUrl = validUrl(it.dictUrl);
       const audioUrl = validUrl(it.audioUrl);
       const links = buildQueryLinks(expr);
       const youglish = validUrl(it.youglish) || links.youglish;
@@ -470,6 +478,7 @@
             <a class="link-youglish" href="${escapeHtml(youglish)}" target="_blank" rel="noopener">▶️ YouGlish 听真实语料</a>
             <a class="link-playphrase" href="${escapeHtml(playphrase)}" target="_blank" rel="noopener">🎬 PlayPhrase 影视例句</a>
             <a class="link-google" href="${escapeHtml(google)}" target="_blank" rel="noopener">🔍 Google 讲解</a>
+            ${dictUrl ? `<a class="link-source" href="${escapeHtml(dictUrl)}" target="_blank" rel="noopener">📖 Merriam-Webster</a>` : ''}
             ${srcUrl ? `<a class="link-source" href="${escapeHtml(srcUrl)}" target="_blank" rel="noopener">🔗 原文</a>` : ''}
           </div>
         </article>
