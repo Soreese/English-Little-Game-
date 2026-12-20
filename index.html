@@ -161,6 +161,17 @@
       flex-direction: column;
       gap: 6px;
     }
+    .audio-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: #334155;
+      font-weight: 600;
+    }
+    .audio-clip-meta { color: #0f766e; font-weight: 500; }
     .audio-box audio { width: 100%; height: 34px; }
 
     .notes {
@@ -306,7 +317,6 @@
   </div>
 
   <script>
-    const RAW_BASE = 'https://raw.githubusercontent.com/Soreese/English-Little-Game-/refs/heads/main/data';
     const STORAGE_KEY = 'daily_expr_tags_v3';
     const CHECKLIST_KEY = 'daily_expr_checklist_v1';
     const CACHE_KEY = 'daily_expr_cache_v3';
@@ -362,6 +372,38 @@
     function validUrl(u = '') {
       const s = String(u).trim();
       return s.startsWith('http://') || s.startsWith('https://') ? s : '';
+    }
+    function formatClock(sec) {
+      const s = Math.max(0, Math.round(sec));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }
+    function getClipRange(it) {
+      const start = Number(it.audioStart);
+      const end = Number(it.audioEnd);
+      if (Number.isFinite(start) && Number.isFinite(end) && start >= 0 && end > start) {
+        return { start, end, durationSec: Math.round(end - start) };
+      }
+      return null;
+    }
+    function bindClipAudio(audioEl, start, end) {
+      if (!audioEl) return;
+      const seekToStart = () => {
+        if (Math.abs(audioEl.currentTime - start) > 0.5) {
+          audioEl.currentTime = start;
+        }
+      };
+      audioEl.addEventListener('loadedmetadata', seekToStart, { once: true });
+      audioEl.addEventListener('play', () => {
+        if (audioEl.currentTime < start || audioEl.currentTime >= end) {
+          audioEl.currentTime = start;
+        }
+      });
+      audioEl.addEventListener('timeupdate', () => {
+        if (audioEl.currentTime >= end) {
+          audioEl.pause();
+          audioEl.currentTime = start;
+        }
+      });
     }
     function normalizePhrase(expr = '') {
       return String(expr)
@@ -435,6 +477,8 @@
       const srcUrl = validUrl(it.sourceUrl);
       const dictUrl = validUrl(it.dictUrl);
       const audioUrl = validUrl(it.audioUrl);
+      const clip = getClipRange(it);
+      const audioDomId = `audio-${keyPrefix}-${displayIndex}`;
       const links = buildQueryLinks(expr);
       const youglish = validUrl(it.youglish) || links.youglish;
       const playphrase = validUrl(it.playphrase) || links.playphrase;
@@ -458,8 +502,11 @@
           }
           ${audioUrl ? `
             <div class="audio-box">
-              <span style="font-size:12px;color:#334155;font-weight:600;">🎧 播客原声直听</span>
-              <audio controls preload="none" src="${escapeHtml(audioUrl)}"></audio>
+              <div class="audio-header">
+                <span>${clip ? `🎧 原文上下文片段（${formatClock(clip.start)}）` : '🎧 播客原声直听'}</span>
+                ${clip ? `<span class="audio-clip-meta">原文上下文音频时长：${formatClock(clip.durationSec)}</span>` : ''}
+              </div>
+              <audio id="${audioDomId}" controls preload="none" src="${escapeHtml(audioUrl)}"></audio>
             </div>
           ` : ''}
           ${noteLines.length ? `<div class="notes">${noteLines.join('')}</div>` : ''}
@@ -573,6 +620,13 @@
       list.innerHTML = `<div class="section-title ${cls}">${label}</div>` +
         filtered.map((it, i) => renderCard(it, i + 1, currentFilter)).join('');
 
+      filtered.forEach((it, i) => {
+        const clip = getClipRange(it);
+        if (clip && validUrl(it.audioUrl)) {
+          bindClipAudio(document.getElementById(`audio-${currentFilter}-${i + 1}`), clip.start, clip.end);
+        }
+      });
+
       footer.innerHTML = `
         <p class="closing-note">学会了 / 太简单 / 不感兴趣 为三选一，精选可单独叠加。点上方「💬 复制反馈」即可导出发回对话。</p>
         <section class="sources-box">
@@ -600,7 +654,7 @@
 
     async function loadDates() {
       try {
-        const res = await fetch(`data/${file}?t=${Date.now()}`, { cache: 'no-store' });
+        const res = await fetch(`data/index.json?t=${Date.now()}`, { cache: 'no-store' });
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data.dates) && data.dates.length) {
@@ -619,7 +673,7 @@
       btn.disabled = true;
       btn.textContent = '⏳ 刷新中...';
       status.className = 'status';
-      status.textContent = '正在从 GitHub 拉取最新语料...';
+      status.textContent = '正在拉取最新语料...';
 
       const file = targetDate && targetDate !== 'latest' ? `${targetDate}.json` : 'latest.json';
       try {
