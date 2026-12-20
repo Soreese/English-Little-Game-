@@ -7,15 +7,12 @@ import urllib.parse
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 
-# 严格按 v1.7 逻辑配置来源：去掉 BBC，换成高质量播客 + 深度外刊
 FEEDS = [
-    # 🎙 口语播客为主（公开 RSS）
     {"name": "The Tim Ferriss Show", "type": "spoken", "url": "https://rss.art19.com/tim-ferriss-show", "max": 3},
     {"name": "Freakonomics Radio", "type": "spoken", "url": "https://feeds.simplecast.com/Y8lFbOT4", "max": 3},
     {"name": "This American Life", "type": "spoken", "url": "https://www.thisamericanlife.org/podcast/rss.xml", "max": 3},
     {"name": "NPR", "type": "spoken", "url": "https://feeds.npr.org/1001/rss.xml", "max": 3},
     {"name": "Huberman Lab", "type": "spoken", "url": "https://feeds.megaphone.fm/hubermanlab", "max": 2},
-    # 📰 深度外刊为辅（Opinion / Culture / 深度报道）
     {"name": "The Guardian Opinion", "type": "written", "url": "https://www.theguardian.com/commentisfree/rss", "max": 3},
     {"name": "The Atlantic", "type": "written", "url": "https://www.theatlantic.com/feed/all/", "max": 3},
     {"name": "The Economist", "type": "written", "url": "https://www.economist.com/leaders/rss.xml", "max": 2},
@@ -31,10 +28,7 @@ def clean_text(raw: str) -> str:
 
 def extract_snippet(desc: str, max_len: int = 240) -> str:
     text = clean_text(desc)
-    if not text:
-        return ""
-    # 截断到完整句子，避免半截话
-    if len(text) <= max_len:
+    if not text or len(text) <= max_len:
         return text
     cut = text[:max_len]
     m = re.search(r"[.!?](?!.*[.!?])", cut)
@@ -61,29 +55,25 @@ def fetch_rss(feed_cfg):
         root = ET.fromstring(xml_bytes)
         channel_items = root.findall(".//item")
         if not channel_items:
-            # 兼容 Atom feed
             ns = {"atom": "http://www.w3.org/2005/Atom"}
-            entries = root.findall(".//atom:entry", ns)
-            for entry in entries[: feed_cfg["max"]]:
+            for entry in root.findall(".//atom:entry", ns)[: feed_cfg["max"]]:
                 title = clean_text(entry.findtext("atom:title", "", ns))
                 link_el = entry.find("atom:link", ns)
                 link = link_el.attrib.get("href", "") if link_el is not None else ""
                 summary = entry.findtext("atom:summary", "", ns) or entry.findtext("atom:content", "", ns)
-                quote = extract_snippet(summary)
                 if not title:
                     continue
-                links = build_query_links(title)
                 items.append({
                     "expression": title,
                     "type": feed_cfg["type"],
                     "source": feed_cfg["name"],
                     "sourceUrl": link,
-                    "quote": quote,
+                    "quote": extract_snippet(summary),
                     "definition": "",
                     "tip": "",
                     "usage": "",
                     "dictExample": "",
-                    **links,
+                    **build_query_links(title),
                 })
             return items
 
@@ -91,21 +81,19 @@ def fetch_rss(feed_cfg):
             title = clean_text(node.findtext("title", ""))
             link = clean_text(node.findtext("link", ""))
             desc = node.findtext("description", "")
-            quote = extract_snippet(desc)
             if not title:
                 continue
-            links = build_query_links(title)
             items.append({
                 "expression": title,
                 "type": feed_cfg["type"],
                 "source": feed_cfg["name"],
                 "sourceUrl": link,
-                "quote": quote,
+                "quote": extract_snippet(desc),
                 "definition": "",
                 "tip": "",
                 "usage": "",
                 "dictExample": "",
-                **links,
+                **build_query_links(title),
             })
     except Exception as e:
         print(f"[WARN] Failed to fetch {feed_cfg['name']}: {e}")
